@@ -77,12 +77,12 @@ def build_prompt(req: ChatRequest, sources: list[dict]) -> str:
     if req.think:
         parts.append("Think carefully through the problem before answering. Give a concise explanation of the reasoning and a clear conclusion. Do not reveal private chain-of-thought.")
     if req.metxon_context:
-        parts.append("Relevant Metxon account context, retrieved under the signed-in user's database permissions:\\n" + str(req.metxon_context)[:18000])
+        parts.append("Relevant Metxon account context, retrieved under the signed-in user's database permissions:\n" + str(req.metxon_context)[:18000])
     if sources:
-        parts.append("Web search results (cite only these provided URLs when relevant):\\n" + "\\n".join(f"[{i+1}] {s['title']} — {s['snippet']} — {s['url']}" for i,s in enumerate(sources)))
+        parts.append("Web search results (cite only these provided URLs when relevant):\n" + "\n".join(f"[{i+1}] {s['title']} — {s['snippet']} — {s['url']}" for i,s in enumerate(sources)))
         parts.append("When using a result, include its URL in a short Sources list at the end.")
     parts.append("User question: " + req.message)
-    return "\\n\\n".join(parts)
+    return "\n\n".join(parts)
 
 async def ollama_chat(model: str, prompt: str, think: bool) -> str:
     payload = {
@@ -110,6 +110,36 @@ async def ollama_chat(model: str, prompt: str, think: bool) -> str:
         raise HTTPException(504, "Cule took too long to answer. Please try again.")
     except Exception as exc:
         raise HTTPException(502, f"Model inference failed: {str(exc)[:250]}")
+
+class ReviewRequest(BaseModel):
+    status: str = Field(pattern="^(approved|rejected)$")
+
+def require_admin(token: str | None):
+    expected = os.getenv("CULE_ADMIN_TOKEN", "")
+    if not expected or not token or token != expected:
+        raise HTTPException(403, "Admin access is not configured or token is invalid.")
+    if not admin_client:
+        raise HTTPException(503, "Supabase server-side service key is not configured.")
+
+@app.get("/admin/training-queue")
+async def training_queue(status: str = "pending_review", x_cule_admin_token: str | None = Header(default=None)):
+    require_admin(x_cule_admin_token)
+    result = admin_client.table("cule_training_queue").select("*").eq("status", status).order("created_at").limit(100).execute()
+    return {"examples": result.data or []}
+
+@app.patch("/admin/training-queue/{example_id}")
+async def review_training_example(example_id: str, req: ReviewRequest, x_cule_admin_token: str | None = Header(default=None)):
+    require_admin(x_cule_admin_token)
+    result = admin_client.table("cule_training_queue").update({"status": req.status, "reviewed_at": "now()"}).eq("id", example_id).execute()
+    if not result.data:
+        raise HTTPException(404, "Training example not found.")
+    return {"updated": True, "example": result.data[0]}
+
+@app.get("/admin/training-export")
+async def export_approved_training(x_cule_admin_token: str | None = Header(default=None)):
+    require_admin(x_cule_admin_token)
+    result = admin_client.table("cule_training_queue").select("question,teacher_answer,sources,created_at").eq("status", "approved").order("created_at").limit(5000).execute()
+    return {"examples": [{"instruction": row["question"], "input": "", "output": row["teacher_answer"], "sources": row.get("sources", []), "status": "approved_for_experimental_training"} for row in (result.data or [])]}
 
 @app.get("/")
 async def root():
