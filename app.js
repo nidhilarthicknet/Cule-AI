@@ -21,9 +21,9 @@ function updateModeUI(){
   document.querySelectorAll('input[name="privacyMode"]').forEach(r=>r.checked=r.value===state.mode);
 }
 function updateModelUI(){
-  $("selectedModel").textContent=state.model==="cule-gen-alpha"?"Cule Gen Alpha":"Cule 1.1";
+  $("selectedModel").textContent=state.model==="cule-gen-alpha"?"Gen Alpha Search":"Cule 1.1";
   document.querySelectorAll(".model-option").forEach(b=>b.classList.toggle("selected",b.dataset.model===state.model));
-  $("thinkingModel").textContent=state.model==="cule-gen-alpha"?"Cule Gen Alpha":"Cule 1.1";
+  $("thinkingModel").textContent=state.model==="cule-gen-alpha"?"Gen Alpha Search":"Cule 1.1";
 }
 function updateConnectionUI(){
   $("connectMetxon").checked=state.connected;
@@ -140,7 +140,7 @@ async function sendMessage(text){
   $("welcome").classList.add("hidden");
   renderMessage({role:"user",content:prompt}); $("prompt").value=""; autoResize();
   await saveMessage("user",prompt);
-  state.busy=true; $("sendButton").disabled=true; $("thinking").classList.remove("hidden"); $("thinkingModel").textContent=state.model==="cule-gen-alpha"?"Cule Gen Alpha":"Cule 1.1";
+  state.busy=true; $("sendButton").disabled=true; $("thinking").classList.remove("hidden"); $("thinkingModel").textContent=state.model==="cule-gen-alpha"?"Gen Alpha Search":"Cule 1.1";
   try{
     if(!state.apiUrl){
       throw new Error("Cule's AI server is not configured. Open Settings → AI server and paste the HTTPS URL printed by the running Kaggle notebook.");
