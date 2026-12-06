@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#060913">
+  <meta name="description" content="Cule AI by Metxon Industries">
+  <title>Cule AI — Metxon Industries</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='7' y='7' width='50' height='50' rx='12' fill='%2300d2ff'/%3E%3Cpath d='M40 20H25a6 6 0 0 0-6 6v12a6 6 0 0 0 6 6h15' fill='none' stroke='%23060913' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <div id="authGate" class="auth-gate">
+    <div class="auth-card">
+      <div class="brand-mark large">C</div>
+      <div class="eyebrow">METXON INDUSTRIES</div>
+      <h1>Sign in to chat</h1>
+      <p class="muted">Continue with your Metxon account. If you are already signed in on this device, Cule will open automatically.</p>
+      <form id="signInForm">
+        <label for="email">Metxon account email</label>
+        <input id="email" type="email" autocomplete="username" placeholder="you@example.com" required>
+        <label for="password">Password</label>
+        <input id="password" type="password" autocomplete="current-password" placeholder="Your password" required>
+        <button class="primary full" type="submit">Sign in <span>→</span></button>
+        <p id="authMessage" class="form-message" role="status"></p>
+      </form>
+      <div class="auth-foot">Your existing Metxon sign-in is used. Cule does not create a separate password.</div>
+    </div>
+  </div>
+
+  <div id="consentGate" class="consent-gate hidden">
+    <div class="consent-card">
+      <div class="brand-mark">C</div>
+      <div class="eyebrow">YOUR LEARNING PREFERENCE</div>
+      <h2>Welcome to Cule AI</h2>
+      <p>Learn Mode helps Metxon improve its AI using eligible conversations and feedback. Private Mode keeps conversations out of the model-training dataset.</p>
+      <div class="mode-choice">
+        <button id="acceptLearn" class="primary">Continue with Learn Mode</button>
+        <button id="choosePrivate" class="secondary">Use Private Mode</button>
+      </div>
+      <small>You can change this setting at any time in Settings. Private conversations are not used for model training.</small>
+    </div>
+  </div>
+
+  <div id="app" class="app hidden">
+    <aside id="sidebar" class="sidebar">
+      <div class="side-top">
+        <button id="collapseSidebar" class="brand-button" aria-label="Collapse sidebar"><span class="brand-mark">C</span><span class="brand-word">Cule AI</span></button>
+        <button id="newChat" class="icon-button new-chat" title="New chat" aria-label="New chat">＋</button>
+      </div>
+      <button id="newChatWide" class="new-chat-wide"><span>＋</span> New chat</button>
+      <div class="side-label">YOUR CHATS <span>7 DAYS</span></div>
+      <div id="chatHistory" class="chat-history"><div class="history-empty">Your recent chats appear here.</div></div>
+      <div class="side-bottom">
+        <button class="nav-item" data-panel="connections"><span class="nav-icon">⌁</span><span>Connect Metxon</span></button>
+        <button class="nav-item" data-panel="settings"><span class="nav-icon">⚙</span><span>Settings</span></button>
+        <div class="account-mini"><div class="avatar" id="avatarInitial">M</div><div class="account-text"><strong id="sideUsername">Metxon user</strong><small>Metxon account</small></div><button id="signOut" class="quiet-icon" title="Sign out">↗</button></div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <button id="mobileMenu" class="icon-button mobile-menu" aria-label="Open sidebar">☰</button>
+        <div class="top-title"><span class="brand-mark tiny">C</span><span>Cule AI</span><span class="top-separator">/</span><span id="topMode">Learn Mode</span></div>
+        <div class="top-right"><span class="online-dot"></span><span id="topUsername">Metxon</span><button id="openSettings" class="icon-button" title="Settings">⚙</button></div>
+      </header>
+
+      <section id="chatView" class="chat-view">
+        <div id="welcome" class="welcome">
+          <div class="welcome-symbol"><span class="brand-mark hero-mark">C</span><span class="orbit orbit-one"></span><span class="orbit orbit-two"></span></div>
+          <div class="eyebrow">METXON INTELLIGENCE</div>
+          <h1>What's in there?</h1>
+          <p class="muted">Ask Cule about ideas, information, your connected Metxon services, or the web.</p>
+          <div class="suggestions">
+            <button class="suggestion" data-prompt="What can you help me with?"><span>✦</span> What can you help me with?</button>
+            <button class="suggestion" data-prompt="Summarise my connected Metxon information"><span>⌁</span> Explore my Metxon information</button>
+            <button class="suggestion" data-prompt="Search the web for the latest technology news"><span>⌕</span> Search the web</button>
+          </div>
+        </div>
+        <div id="messages" class="messages" aria-live="polite"></div>
+        <div id="thinking" class="thinking hidden"><div class="cule-loader"><i></i><i></i><i></i><i></i><b></b><b></b><b></b><b></b></div><span>Thinking</span><small id="thinkingModel">Cule 1.1</small></div>
+      </section>
+
+      <footer class="composer-wrap">
+        <div id="learnNotice" class="learn-notice"><span class="notice-dot"></span><span>Learn Mode is on — eligible conversations may help improve Cule.</span><button id="noticePrivate">Switch to Private</button></div>
+        <div class="composer">
+          <textarea id="prompt" rows="1" placeholder="Message Cule..." aria-label="Message Cule"></textarea>
+          <div class="composer-tools">
+            <div class="tool-left">
+              <div class="model-picker-wrap">
+                <button id="modelPicker" class="tool-button model-button" title="Choose model"><span class="mini-c">C</span><span id="selectedModel">Cule 1.1</span><span class="chevron">⌄</span></button>
+                <div id="modelMenu" class="popover hidden">
+                  <div class="popover-title">Choose a model</div>
+                  <button class="model-option selected" data-model="cule-1.1"><strong>Cule 1.1</strong><small>Teacher · Default in Auto</small></button>
+                  <button class="model-option" data-model="cule-gen-alpha"><strong>Cule Gen Alpha</strong><small>Student · Experimental</small></button>
+                </div>
+              </div>
+              <button id="thinkToggle" class="tool-button" aria-pressed="false"><span>✧</span> Think</button>
+              <button id="webToggle" class="tool-button" aria-pressed="false"><span>⌕</span> Web Search</button>
+            </div>
+            <button id="sendButton" class="send-button" aria-label="Send message">↑</button>
+          </div>
+        </div>
+        <div class="composer-caption">Cule can make mistakes. Check important information.</div>
+      </footer>
+    </main>
+  </div>
+
+  <div id="panelShade" class="panel-shade hidden"></div>
+  <aside id="settingsPanel" class="settings-panel hidden">
+    <div class="panel-heading"><div><div class="eyebrow">PREFERENCES</div><h2>Settings</h2></div><button class="icon-button close-panel" aria-label="Close">×</button></div>
+    <section class="setting-section"><h3>Conversation mode</h3><p>Choose how your conversations are handled.</p>
+      <label class="mode-row"><span><strong>Learn Mode</strong><small>Eligible conversations and feedback may be used to improve Metxon AI.</small></span><input type="radio" name="privacyMode" value="learn"></label>
+      <label class="mode-row"><span><strong>Private Mode</strong><small>Your conversations are excluded from the model-training dataset.</small></span><input type="radio" name="privacyMode" value="private"></label>
+    </section>
+    <section class="setting-section"><h3>AI models</h3><p>Cule 1.1 answers by default. Gen Alpha is an experimental student model.</p><div class="model-summary"><span class="mini-c">C</span><span><strong>Cule 1.1</strong><small>Default teacher model</small></span><span class="default-tag">AUTO</span></div><div class="model-summary"><span class="mini-c alpha">α</span><span><strong>Cule Gen Alpha</strong><small>Experimental student model</small></span></div></section>
+    <section class="setting-section"><h3>Metxon connections</h3><p>Allow Cule to retrieve relevant information from your own Metxon services when you ask.</p><label class="switch-row"><span><strong>Connect Metxon</strong><small>MetCount, Mettin, MetCart and supported services</small></span><input id="connectMetxon" type="checkbox" class="switch"></label><div id="connectionStatus" class="connection-status">Not connected</div></section>
+    <section class="setting-section"><h3>Chat history</h3><p>Chats are saved to your account for seven days. Older Cule chats are automatically removed.</p></section>
+    <button id="panelSignOut" class="secondary full">Sign out</button>
+  </aside>
+
+  <div id="toast" class="toast" role="status"></div>
+  <script src="./config.js"></script>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
