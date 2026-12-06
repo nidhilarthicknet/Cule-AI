@@ -56,6 +56,19 @@ Cule 1.1 remains the Auto/default teacher. Gen Alpha is experimental and must no
 - Configure Supabase Auth redirect URLs to include the GitHub Pages URL.
 - Test sign-in, RLS, chat expiry, privacy-mode behavior and model API integration before announcing public availability.
 
+## Inference API and model deployment
+
+A FastAPI inference service is included in `server/`. It validates the signed-in Metxon Supabase access token, calls the private Ollama model host, optionally performs web search, and returns answer text plus source URLs.
+
+- `docker-compose.yml` starts the private Ollama runtime and Cule API.
+- `server/Modelfile.teacher` defines the Cule 1.1 teacher persona on top of Qwen3 4B.
+- `server/DEPLOYMENT.md` explains how to deploy the API on a Metxon-controlled server.
+- `supabase/migrations/20261206_cule_training_queue_and_retention.sql` creates the consented training review queue and schedules seven-day chat deletion. This migration has been applied to the connected Metxon Supabase project.
+- Learn Mode teacher exchanges are added to a pending-review queue. They are not trained immediately; a Metxon reviewer must approve examples before future training.
+- Private Mode messages are not added to the training queue.
+
+**Live inference is not deployed yet.** The GitHub Pages app cannot run Ollama, and this repository does not contain the 2.33 GB Kaggle model files or the Gen Alpha adapter. Provision the private model host, install the teacher model, complete and export the Gen Alpha training adapter, then set `CULE_API_URL` in `config.js` to the HTTPS API URL. Do not advertise the AI as live until this is done.
+
 ## Run locally
 
 Serve this folder from a local static HTTP server (not by opening `index.html` as a file), then visit the local URL. For example:
