@@ -18,6 +18,38 @@ jobs:
         run: |
           python -m py_compile server/main.py
           node --input-type=module --check < app.js
+      - name: Validate admin dashboard JavaScript
+        run: |
+          python - <<'PY'
+          from html.parser import HTMLParser
+          import subprocess
+          from pathlib import Path
+          class Scripts(HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.inside = False
+                  self.external = False
+                  self.parts = []
+                  self.current = []
+              def handle_starttag(self, tag, attrs):
+                  if tag == "script":
+                      self.inside = True
+                      self.external = any(k == "src" for k, _ in attrs)
+                      self.current = []
+              def handle_data(self, data):
+                  if self.inside and not self.external:
+                      self.current.append(data)
+              def handle_endtag(self, tag):
+                  if tag == "script" and self.inside:
+                      if not self.external:
+                          self.parts.append("".join(self.current))
+                      self.inside = False
+          parser = Scripts()
+          parser.feed(Path("admin.html").read_text(encoding="utf-8"))
+          for script in parser.parts:
+              subprocess.run(["node", "--check"], input=script, text=True, check=True)
+          print("Admin dashboard JavaScript is valid.")
+          PY
       - name: Validate Kaggle notebook JSON and Python cells
         run: |
           python - <<'PY'
