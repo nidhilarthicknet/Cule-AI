@@ -96,15 +96,33 @@ async function saveMessage(role,content){
 }
 async function getMetxonContext(query){
   if(!state.connected)return {};
-  const tables=["portfolio_holdings","stock_observations","transactions","metcart_orders","mettin_projects"];
-  const result={};
-  for(const table of tables){
+  const q=query.toLowerCase();
+  const jobs=[];
+  const add=(key,table,columns,limit=12)=>jobs.push((async()=>{
     try{
-      const {data,error}=await supabase.from(table).select("*").limit(15);
-      if(!error && data?.length) result[table]=data;
+      const {data,error}=await supabase.from(table).select(columns).limit(limit);
+      if(!error && data?.length) return [key,data];
+      if(error) console.warn("Metxon connector",table,error.message);
     }catch(e){console.warn("Metxon connector",table,e);}
+    return [key,null];
+  })());
+  if(/stock|share|portfolio|holding|ticker|investment|metcount/i.test(q)){
+    add("portfolio_holdings","portfolio_holdings","ticker,shares,average_buy,updated_at");
+    add("stock_observations","stock_observations","ticker,price,observed_at");
   }
-  return {metxon_context:result,metxon_context_notice:"Only rows allowed by the signed-in user's Supabase policies were retrieved. Use only information relevant to the user's question."};
+  if(/order|purchase|cart|delivery|shipment|metcart/i.test(q)){
+    add("metcart_orders","metcart_orders","order_id,items,total,jp_total,status,created_at,expected_delivery_date,delivery_status,delivery_note");
+  }
+  if(/mettin|project|task|workspace/i.test(q)){
+    add("mettin_projects","mettin_projects","name,code,updated_at,source_language");
+  }
+  if(/wallet|transaction|payment|metcount|balance|spend|spent/i.test(q)){
+    add("transactions","transactions","type,amount,note,created_at");
+  }
+  if(!jobs.length)return {metxon_context_notice:"Connect Metxon is enabled, but the question did not identify a supported Metxon data category. Ask specifically about stocks, transactions, orders, or Mettin projects."};
+  const result={};
+  for(const [key,data] of await Promise.all(jobs)) if(data) result[key]=data;
+  return {metxon_context:result,metxon_context_notice:"Only relevant fields from rows visible under the signed-in user's Supabase row-level security policies were retrieved."};
 }
 async function sendMessage(text){
   const prompt=(text ?? $("prompt").value).trim();
