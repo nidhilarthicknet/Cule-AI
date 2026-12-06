@@ -1,0 +1,34 @@
+services:
+  ollama:
+    image: ollama/ollama:latest
+    container_name: metxon-cule-ollama
+    restart: unless-stopped
+    volumes:
+      - ollama_models:/root/.ollama
+    # Keep the model runtime private; only the Cule API container should reach it.
+    expose:
+      - "11434"
+
+  cule-api:
+    build:
+      context: ./server
+    container_name: metxon-cule-api
+    restart: unless-stopped
+    depends_on:
+      - ollama
+    environment:
+      SUPABASE_URL: ${SUPABASE_URL}
+      SUPABASE_ANON_KEY: ${SUPABASE_ANON_KEY}
+      SUPABASE_SERVICE_ROLE_KEY: ${SUPABASE_SERVICE_ROLE_KEY}
+      OLLAMA_URL: http://ollama:11434
+      CULE_TEACHER_MODEL: cule:1.1
+      CULE_GEN_ALPHA_MODEL: cule-gen-alpha
+      ENABLE_WEB_SEARCH: ${ENABLE_WEB_SEARCH:-true}
+      CORS_ORIGINS: ${CORS_ORIGINS}
+      CULE_ADMIN_TOKEN: ${CULE_ADMIN_TOKEN}
+    ports:
+      # Bind to localhost; put a TLS reverse proxy in front for public access.
+      - "127.0.0.1:8000:8000"
+
+volumes:
+  ollama_models:
