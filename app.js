@@ -74,6 +74,20 @@ function renderMessage(m){
   if(m.role==="user") item.innerHTML='<div class="message-body"></div>';
   else item.innerHTML='<div class="message-avatar">C</div><div><div class="message-meta">'+safeText(m.model||"Cule AI")+'</div><div class="message-body"></div></div>';
   item.querySelector(".message-body").textContent=m.content;
+  if(m.role!=="user" && Array.isArray(m.sources) && m.sources.length){
+    const list=document.createElement("div"); list.className="message-sources";
+    const label=document.createElement("div"); label.className="message-meta"; label.textContent="Sources"; list.appendChild(label);
+    m.sources.forEach(source=>{
+      if(!source?.url) return;
+      try{
+        const url=new URL(source.url);
+        if(url.protocol!=="https:" && url.protocol!=="http:") return;
+        const link=document.createElement("a"); link.href=url.href; link.target="_blank"; link.rel="noopener noreferrer";
+        link.textContent=source.title || url.hostname; list.appendChild(link);
+      }catch(_){}
+    });
+    if(list.querySelector("a")) item.querySelector(".message-body").after(list);
+  }
   host.appendChild(item); host.scrollTop=host.scrollHeight;
 }
 async function saveMessage(role,content){
@@ -114,7 +128,7 @@ async function sendMessage(text){
     if(!response.ok)throw new Error("Cule service returned "+response.status);
     const payload=await response.json();
     if(!payload.answer)throw new Error("Cule returned an empty answer.");
-    renderMessage({role:"assistant",content:payload.answer,model:payload.model||state.model}); await saveMessage("assistant",payload.answer);
+    renderMessage({role:"assistant",content:payload.answer,model:payload.model||state.model,sources:payload.sources||[]}); await saveMessage("assistant",payload.answer);
   }catch(error){
     const msg=error.message||"Something went wrong.";
     renderMessage({role:"assistant",content:msg,model:"Cule status"});
