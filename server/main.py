@@ -1,4 +1,5 @@
 import os
+from datetime import datetime, timezone
 from typing import Any
 from fastapi import FastAPI, Header, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
@@ -130,7 +131,7 @@ async def training_queue(status: str = "pending_review", x_cule_admin_token: str
 @app.patch("/admin/training-queue/{example_id}")
 async def review_training_example(example_id: str, req: ReviewRequest, x_cule_admin_token: str | None = Header(default=None)):
     require_admin(x_cule_admin_token)
-    result = admin_client.table("cule_training_queue").update({"status": req.status, "reviewed_at": "now()"}).eq("id", example_id).execute()
+    result = admin_client.table("cule_training_queue").update({"status": req.status, "reviewed_at": datetime.now(timezone.utc).isoformat()}).eq("id", example_id).execute()
     if not result.data:
         raise HTTPException(404, "Training example not found.")
     return {"updated": True, "example": result.data[0]}
