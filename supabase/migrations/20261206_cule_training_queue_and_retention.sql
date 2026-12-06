@@ -53,3 +53,25 @@ select cron.schedule(
   '17 3 * * *',
   $$select public.cule_purge_expired_chats();$$
 );
+
+
+create table if not exists public.cule_user_preferences (
+  owner_id uuid primary key references auth.users(id) on delete cascade,
+  privacy_mode text not null check (privacy_mode in ('learn','private')),
+  updated_at timestamptz not null default now()
+);
+alter table public.cule_user_preferences enable row level security;
+revoke all on public.cule_user_preferences from anon;
+grant select, insert, update on public.cule_user_preferences to authenticated;
+drop policy if exists "Users can read their own Cule preferences" on public.cule_user_preferences;
+create policy "Users can read their own Cule preferences"
+  on public.cule_user_preferences for select to authenticated
+  using (auth.uid() = owner_id);
+drop policy if exists "Users can insert their own Cule preferences" on public.cule_user_preferences;
+create policy "Users can insert their own Cule preferences"
+  on public.cule_user_preferences for insert to authenticated
+  with check (auth.uid() = owner_id);
+drop policy if exists "Users can update their own Cule preferences" on public.cule_user_preferences;
+create policy "Users can update their own Cule preferences"
+  on public.cule_user_preferences for update to authenticated
+  using (auth.uid() = owner_id) with check (auth.uid() = owner_id);
