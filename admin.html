@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#060913"><title>Cule AI · Learning Review</title>
+<style>
+:root{color-scheme:dark;--bg:#060913;--panel:#0d1527;--line:#23314b;--text:#eaf4ff;--muted:#93a4bd;--cyan:#00d2ff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px system-ui,Arial,sans-serif}
+main{max-width:1000px;margin:36px auto;padding:0 18px}.top{display:flex;align-items:center;gap:12px;margin-bottom:24px}.logo{width:42px;height:42px;border-radius:12px;background:var(--cyan);color:#06101b;display:grid;place-items:center;font-weight:900;font-size:24px}
+h1{font-size:25px;margin:0}h2{font-size:19px;margin:30px 0 12px}.muted,small{color:var(--muted)}.card{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:17px;margin:12px 0}
+label{display:block;color:var(--muted);font-size:13px;margin-bottom:6px}input{width:100%;background:#080f1e;border:1px solid var(--line);border-radius:9px;color:var(--text);padding:12px;margin-bottom:12px}
+button{border:1px solid var(--line);border-radius:9px;padding:9px 13px;background:#14213a;color:var(--text);cursor:pointer;margin:4px 6px 4px 0}button.primary{background:var(--cyan);color:#04111b;border-color:var(--cyan);font-weight:700}.bad{border-color:#7e3a4a}.row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}.item-title{font-weight:700;margin-bottom:6px}.body{white-space:pre-wrap;line-height:1.5;color:#c5d2e3}.meta{font-size:12px;color:var(--muted);overflow-wrap:anywhere;margin-top:8px}.status{color:var(--cyan);min-height:22px}.empty{color:var(--muted);padding:15px 0}
+</style>
+</head>
+<body><main>
+<div class="top"><div class="logo">C</div><div><h1>Cule AI · Learning Review</h1><div class="muted">Metxon Industries · Approve curated sources before training</div></div></div>
+<div class="card">
+<label for="api">Cule API HTTPS URL</label><input id="api" type="url" placeholder="https://your-kaggle-tunnel.trycloudflare.com">
+<label for="token">CULE_ADMIN_TOKEN from the running Kaggle notebook output</label><input id="token" type="password" autocomplete="off" placeholder="Admin token">
+<div class="row"><button class="primary" id="load">Load pending reviews</button><button id="export">Export approved training bundle</button></div><div id="status" class="status" role="status"></div>
+<p class="meta">The token is kept only in this tab's session storage. Never share it or paste it into GitHub. Kaggle creates a new token each time the notebook starts.</p>
+</div>
+<h2>Web resources awaiting review</h2><div id="resources"><div class="empty">Connect to load resources.</div></div>
+<h2>Conversation examples awaiting review</h2><div id="examples"><div class="empty">Connect to load examples.</div></div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+$("api").value=sessionStorage.getItem("cule-admin-api")||"";
+$("token").value=sessionStorage.getItem("cule-admin-token")||"";
+function cfg(){const api=$("api").value.trim().replace(/\/$/,"");const token=$("token").value.trim();if(!api||!token)throw Error("Enter the API URL and admin token.");const u=new URL(api);if(u.protocol!=="https:"&&u.hostname!=="localhost")throw Error("Use an HTTPS API URL.");sessionStorage.setItem("cule-admin-api",api);sessionStorage.setItem("cule-admin-token",token);return{api,token};}
+async function call(path,method="GET",body){const c=cfg();const r=await fetch(c.api+path,{method,headers:{"Content-Type":"application/json","x-cule-admin-token":c.token},body:body?JSON.stringify(body):undefined});if(!r.ok)throw Error("API "+r.status+": "+(await r.text()).slice(0,300));return r.json();}
+function card(title,body,meta,actions){const el=document.createElement("article");el.className="card";const h=document.createElement("div");h.className="item-title";h.textContent=title;el.append(h);const b=document.createElement("div");b.className="body";b.textContent=body||"";el.append(b);const m=document.createElement("div");m.className="meta";m.textContent=meta||"";el.append(m);const a=document.createElement("div");for(const [label,status] of actions){const btn=document.createElement("button");btn.textContent=label;btn.className=status==="rejected"?"bad":status==="approved"?"primary":"";btn.addEventListener("click",async()=>{try{await call(status==="resource"?"/admin/knowledge-resources/":"/admin/training-queue/", "GET");}catch(_){} });a.append(btn);}el.append(a);return el;}
+async function review(path,id,status){await call(path+"/"+encodeURIComponent(id),"PATCH",{status});}
+async function load(){try{$("status").textContent="Loading…";const [r,e]=await Promise.all([call("/admin/knowledge-resources?status=pending_review"),call("/admin/training-queue?status=pending_review")]);$("resources").replaceChildren();$("examples").replaceChildren();
+(r.resources||[]).forEach(x=>{const el=card(x.title,x.content,x.source_url,[]);for(const [label,status] of [["Approve","approved"],["Reject","rejected"]]){const b=document.createElement("button");b.textContent=label;b.className=status==="approved"?"primary":"bad";b.onclick=async()=>{try{await review("/admin/knowledge-resources",x.id,status);await load();}catch(err){$("status").textContent=err.message;}};el.lastElementChild.append(b);} $("resources").append(el);});
+(e.examples||[]).forEach(x=>{const answer=x.teacher_answer||x.gen_alpha_answer||"(No answer text)";const el=card(x.question,answer,"Model: "+(x.response_model||"Cule 1.1")+" · "+new Date(x.created_at).toLocaleString(),[]);for(const [label,status] of [["Approve","approved"],["Reject","rejected"]]){const b=document.createElement("button");b.textContent=label;b.className=status==="approved"?"primary":"bad";b.onclick=async()=>{try{await review("/admin/training-queue",x.id,status);await load();}catch(err){$("status").textContent=err.message;}};el.lastElementChild.append(b);} $("examples").append(el);});
+if(!$("resources").children.length)$("resources").innerHTML='<div class="empty">No pending web resources.</div>';if(!$("examples").children.length)$("examples").innerHTML='<div class="empty">No pending examples.</div>';$("status").textContent="Loaded "+(r.resources||[]).length+" resources and "+(e.examples||[]).length+" examples.";
+}catch(err){$("status").textContent=err.message;}}
+$("load").onclick=load;
+$("export").onclick=async()=>{try{const bundle=await call("/admin/training-export");const blob=new Blob([JSON.stringify(bundle,null,2)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="cule-approved-training-bundle.json";a.click();URL.revokeObjectURL(a.href);$("status").textContent="Approved training bundle exported. Gen Alpha draft answers are excluded as targets.";}catch(err){$("status").textContent=err.message;}};
+</script></body></html>
