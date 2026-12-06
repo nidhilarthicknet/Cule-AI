@@ -9,7 +9,7 @@ Cule AI is the Metxon assistant web client. This repository contains the first b
 - Profile username lookup from `public.profiles`.
 - Cule conversation history stored in `mettin_ai_conversations` and `mettin_ai_messages`, scoped with `assistant_key = 'cule-ai'` and protected by existing row-level security.
 - Seven-day expiry for Cule conversations. The client removes expired Cule conversations when the user signs in.
-- Learn Mode / Private Mode choice, with a first-use explanation and choice. Private mode sends `training_consent: false`.
+- Learn Mode / Private Mode choice, saved in `cule_user_preferences` so the preference follows the signed-in account. Private Mode sends `training_consent: false`.
 - Cule 1.1 and experimental Cule Gen Alpha model selection.
 - Think and Web Search request flags.
 - Optional user-controlled Metxon context retrieval from RLS-protected holdings, stock observations, transactions, MetCart orders and Mettin projects.
@@ -18,14 +18,15 @@ Cule AI is the Metxon assistant web client. This repository contains the first b
 ## Deploy to GitHub Pages
 
 1. In GitHub, open **Settings → Pages**.
-2. Choose **Deploy from a branch**, branch `main`, folder `/ (root)`, and save.
+2. Set **Build and deployment → Source** to **GitHub Actions**.
+3. The workflow in `.github/workflows/pages.yml` deploys the site after each push to `main`.
 3. The site will be published at `https://nidhilarthicknet.github.io/Cule-AI/` after Pages finishes deployment.
 
 ## Supabase configuration
 
 `config.js` contains the Supabase project URL and a public publishable key. Publishable keys are designed for browser use. Never put a service-role key, database password, or model-server secret in this repository.
 
-The frontend uses the existing Metxon Supabase project and its `profiles`, `mettin_ai_conversations`, and `mettin_ai_messages` tables. The existing chat table RLS policies restrict conversations and messages to their owner. Metxon data tables are queried only after the user enables Connect Metxon, and their existing RLS policies apply.
+The frontend uses the existing Metxon Supabase project and its `profiles`, `mettin_ai_conversations`, and `mettin_ai_messages` tables, plus the Cule-specific `cule_user_preferences` table. The existing chat table RLS policies restrict conversations and messages to their owner. Metxon data tables are queried only after the user enables Connect Metxon, and their existing RLS policies apply.
 
 ## Required before live AI answers
 
