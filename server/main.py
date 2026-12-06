@@ -18,7 +18,7 @@ ENABLE_WEB_SEARCH = os.getenv("ENABLE_WEB_SEARCH", "true").lower() == "true"
 origins = [x.strip() for x in os.getenv("CORS_ORIGINS", "https://nidhilarthicknet.github.io,http://localhost:8080").split(",") if x.strip()]
 
 app = FastAPI(title="Cule AI Inference API", version="0.1.0")
-app.add_middleware(CORSMiddleware, allow_origins=origins, allow_credentials=True, allow_methods=["GET", "POST"], allow_headers=["Authorization", "Content-Type"])
+app.add_middleware(CORSMiddleware, allow_origins=origins, allow_credentials=True, allow_methods=["GET", "POST", "PATCH"], allow_headers=["Authorization", "Content-Type", "x-cule-admin-token"])
 
 auth_client: Client | None = None
 admin_client: Client | None = None
