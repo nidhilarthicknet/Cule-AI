@@ -165,10 +165,10 @@ async def review_knowledge_resource(resource_id: str, req: ReviewRequest, x_cule
 @app.get("/admin/training-export")
 async def export_approved_training(x_cule_admin_token: str | None = Header(default=None)):
     require_admin(x_cule_admin_token)
-    examples = admin_client.table("cule_training_queue").select("question,teacher_answer,sources,resource_context,created_at").eq("status", "approved").not_.is_("teacher_answer", "null").order("created_at").limit(5000).execute()
+    examples = admin_client.table("cule_training_queue").select("question,teacher_answer,sources,resource_context,learning_source,created_at").eq("status", "approved").not_.is_("teacher_answer", "null").order("created_at").limit(5000).execute()
     resources = admin_client.table("cule_knowledge_resources").select("title,source_url,content,created_at").eq("status", "approved").order("created_at").limit(5000).execute()
     return {
-        "examples": [{"instruction": row["question"], "input": json.dumps(row.get("resource_context") or row.get("sources") or [], ensure_ascii=False), "output": row["teacher_answer"], "sources": row.get("sources", []), "status": "approved_teacher_target"} for row in (examples.data or [])],
+        "examples": [{"instruction": row["question"], "input": json.dumps(row.get("resource_context") or row.get("sources") or [], ensure_ascii=False), "output": row["teacher_answer"], "sources": row.get("sources", []), "status": "approved_teacher_target", "learning_source": row.get("learning_source", "cule-1.1-teacher")} for row in (examples.data or [])],
         "resources": resources.data or [],
         "training_note": "Only reviewed resources and approved teacher targets are exported. Gen Alpha's own draft answers are excluded as training targets."
     }
@@ -214,6 +214,9 @@ async def chat(req: ChatRequest, authorization: str | None = Header(default=None
         {"title": r["title"], "url": r["source_url"], "snippet": r["content"][:1200], "source_type": "approved_resource"}
         for r in approved_resources
     ]
+    if is_student and not sources:
+        raise HTTPException(503, "Gen Alpha Search could not retrieve web sources. Please try again later or use Cule 1.1.")
+
     answer = await ollama_chat(model_name, build_prompt(req, sources, approved_resources), req.think)
 
     # Gen Alpha is a web-search-only experience. It is never used as the teacher target.
