@@ -1,0 +1,65 @@
+# Cule AI — Metxon Industries
+
+Cule AI is the Metxon assistant web client. This repository contains the first browser UI, Supabase account integration, account-scoped chat history, privacy-mode controls, model selection, and Metxon data connector UI.
+
+## Current implementation
+
+- Metxon Supabase email/password sign-in using the existing Metxon Supabase project.
+- Supabase session persistence on the same device/browser.
+- Profile username lookup from `public.profiles`.
+- Cule conversation history stored in `mettin_ai_conversations` and `mettin_ai_messages`, scoped with `assistant_key = 'cule-ai'` and protected by existing row-level security.
+- Seven-day expiry for Cule conversations. The client removes expired Cule conversations when the user signs in.
+- Learn Mode / Private Mode choice, with a first-use explanation and choice. Private mode sends `training_consent: false`.
+- Cule 1.1 and experimental Cule Gen Alpha model selection.
+- Think and Web Search request flags.
+- Optional user-controlled Metxon context retrieval from RLS-protected holdings, stock observations, transactions, MetCart orders and Mettin projects.
+- Cule loading animation.
+
+## Deploy to GitHub Pages
+
+1. In GitHub, open **Settings → Pages**.
+2. Choose **Deploy from a branch**, branch `main`, folder `/ (root)`, and save.
+3. The site will be published at `https://nidhilarthicknet.github.io/Cule-AI/` after Pages finishes deployment.
+
+## Supabase configuration
+
+`config.js` contains the Supabase project URL and a public publishable key. Publishable keys are designed for browser use. Never put a service-role key, database password, or model-server secret in this repository.
+
+The frontend uses the existing Metxon Supabase project and its `profiles`, `mettin_ai_conversations`, and `mettin_ai_messages` tables. The existing chat table RLS policies restrict conversations and messages to their owner. Metxon data tables are queried only after the user enables Connect Metxon, and their existing RLS policies apply.
+
+## Required before live AI answers
+
+The UI is connected to Supabase authentication and chat persistence, but the model inference service is not deployed by this repository. Set `CULE_API_URL` in `config.js` to the HTTPS base URL of a Metxon-controlled inference API that implements:
+
+`POST /chat`
+
+Request JSON:
+- `message`
+- `model`: `cule-1.1` or `cule-gen-alpha`
+- `mode`: `learn` or `private`
+- `think` (boolean)
+- `web_search` (boolean)
+- `training_consent` (boolean)
+- `student_observer` (boolean)
+- optional `metxon_context`
+
+The request includes the signed-in user's Supabase access token as a Bearer token. The server must validate the token, enforce ownership and consent, call the local/Metxon-hosted model service, and return JSON containing a non-empty `answer`. It must not trust client-supplied user IDs or consent flags without server-side validation.
+
+Cule 1.1 remains the Auto/default teacher. Gen Alpha is experimental and must not be promoted to default until it passes evaluation. Student learning must be batch-based and limited to consented Learn Mode examples. Do not train on Private Mode messages.
+
+## Important production notes
+
+- GitHub Pages is static hosting; it does not run Ollama or Qwen.
+- The Ollama Qwen model currently available in Kaggle is not a public inference server. A secure, always-on Metxon-controlled inference deployment is still required for live responses.
+- The current client retrieves relevant Metxon rows and sends them to the configured inference API only when Connect Metxon is enabled. Review data minimization and privacy requirements before production.
+- For robust seven-day deletion, add a server-side scheduled cleanup job. The current client performs expiry cleanup when a user signs in.
+- Configure Supabase Auth redirect URLs to include the GitHub Pages URL.
+- Test sign-in, RLS, chat expiry, privacy-mode behavior and model API integration before announcing public availability.
+
+## Run locally
+
+Serve this folder from a local static HTTP server (not by opening `index.html` as a file), then visit the local URL. For example:
+
+```bash
+python -m http.server 8080
+```
