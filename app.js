@@ -150,7 +150,7 @@ async function sendMessage(text){
     if(!session?.access_token) throw new Error("Your Metxon sign-in has expired. Please sign in again.");
     const response=await fetch(state.apiUrl.replace(/\/$/,"")+"/chat",{
       method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+session.access_token},
-      body:JSON.stringify({message:prompt,model:state.model,mode:state.mode,think:state.think,web_search:state.web,student_observer:state.mode==="learn"&&state.model==="cule-1.1",training_consent:state.mode==="learn",...context})
+      body:JSON.stringify({message:prompt,model:state.model,mode:state.mode,think:state.think,web_search:state.web||state.model==="cule-gen-alpha",student_observer:state.mode==="learn"&&state.model==="cule-1.1",training_consent:state.mode==="learn",...context})
     });
     if(!response.ok)throw new Error("Cule service returned "+response.status);
     const payload=await response.json();
@@ -220,7 +220,7 @@ $("testApiUrl").addEventListener("click",async()=>{
     const teacher=health.teacher_configured || models.some(x=>String(x).startsWith("cule:1.1"));
     if(health.ollama!=="ok" || !teacher)throw new Error("API reached, but Cule 1.1 is not ready. Check the Kaggle notebook session.");
     state.apiUrl=value;localStorage.setItem("cule-api-url",value);
-    setApiStatus("Connected · Cule 1.1 ready"+(health.gen_alpha_configured?" · Gen Alpha ready":" · Gen Alpha not installed"),true);
+    setApiStatus("Connected · Cule 1.1 ready"+(health.gen_alpha_configured?" · Gen Alpha web research ready (untrained)":" · Gen Alpha model not installed"),true);
   }catch(e){setApiStatus(e.message||"Could not reach the Cule API.");}
 });
 $("connectMetxon").addEventListener("change",e=>{state.connected=e.target.checked;localStorage.setItem("cule-connected",String(state.connected));updateConnectionUI();toast(state.connected?"Metxon connections enabled for relevant requests.":"Metxon connections disabled.");});
