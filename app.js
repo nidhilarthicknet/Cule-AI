@@ -5,7 +5,7 @@ const supabase = createClient(cfg.SUPABASE_URL || "", cfg.SUPABASE_PUBLISHABLE_K
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
 });
 const $ = (id) => document.getElementById(id);
-const state = { user:null, profile:null, conversation:null, model:"cule-1.1", mode:localStorage.getItem("cule-mode") || "", think:false, web:false, connected:localStorage.getItem("cule-connected")==="true", busy:false, conversations:[] };
+const state = { user:null, profile:null, conversation:null, model:"cule-1.1", mode:"", think:false, web:false, connected:localStorage.getItem("cule-connected")==="true", busy:false, conversations:[] };
 const CULE_KEY = "cule-ai";
 const sevenDaysAgo = () => new Date(Date.now()-7*24*60*60*1000).toISOString();
 
@@ -34,6 +34,14 @@ function username(){return state.profile?.username || state.profile?.display_nam
 function updateUserUI(){
   const name=username();
   $("sideUsername").textContent=name; $("topUsername").textContent=name; $("avatarInitial").textContent=name.slice(0,1).toUpperCase();
+}
+async function loadPrivacyPreference(){
+  try{
+    const {data,error}=await supabase.from("cule_user_preferences").select("privacy_mode").eq("owner_id",state.user.id).maybeSingle();
+    if(error){console.warn("Privacy preference lookup:",error.message);state.mode="";return;}
+    state.mode=data?.privacy_mode || "";
+    if(state.mode)localStorage.setItem("cule-mode",state.mode);
+  }catch(e){console.warn("Privacy preference lookup:",e);state.mode="";}
 }
 async function loadProfile(){
   const {data,error}=await supabase.from("profiles").select("username,display_name").eq("id",state.user.id).maybeSingle();
@@ -158,7 +166,7 @@ async function sendMessage(text){
 }
 async function startNewChat(){state.conversation=null;$("messages").innerHTML="";$("welcome").classList.remove("hidden");renderHistory();$("prompt").focus();}
 async function finishLogin(user){
-  state.user=user; await loadProfile(); await purgeExpiredChats(); await loadHistory(); showApp();
+  state.user=user; await loadProfile(); await loadPrivacyPreference(); await purgeExpiredChats(); await loadHistory(); showApp();
   if(!state.mode){$("consentGate").classList.remove("hidden");$("app").classList.add("hidden");return;}
   updateModeUI(); updateConnectionUI(); updateModelUI();
 }
@@ -169,8 +177,8 @@ async function signIn(email,password){
   await finishLogin(data.user);
 }
 $("signInForm").addEventListener("submit",async e=>{e.preventDefault();await signIn($("email").value.trim(),$("password").value);});
-$("acceptLearn").addEventListener("click",()=>{state.mode="learn";localStorage.setItem("cule-mode","learn");updateModeUI();showApp();});
-$("choosePrivate").addEventListener("click",()=>{state.mode="private";localStorage.setItem("cule-mode","private");updateModeUI();showApp();});
+$("acceptLearn").addEventListener("click",async()=>{await setMode("learn");updateModeUI();showApp();});
+$("choosePrivate").addEventListener("click",async()=>{await setMode("private");updateModeUI();showApp();});
 $("sendButton").addEventListener("click",()=>sendMessage());
 $("prompt").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();sendMessage();}});
 function autoResize(){const el=$("prompt");el.style.height="auto";el.style.height=Math.min(el.scrollHeight,160)+"px";}
@@ -182,7 +190,7 @@ $("thinkToggle").addEventListener("click",()=>{state.think=!state.think;$("think
 $("webToggle").addEventListener("click",()=>{state.web=!state.web;$("webToggle").setAttribute("aria-pressed",String(state.web));});
 $("noticePrivate").addEventListener("click",()=>setMode("private"));
 document.querySelectorAll('input[name="privacyMode"]').forEach(r=>r.addEventListener("change",()=>setMode(r.value)));
-function setMode(mode){state.mode=mode;localStorage.setItem("cule-mode",mode);updateModeUI();toast(mode==="learn"?"Learn Mode enabled.":"Private Mode enabled.");}
+async function setMode(mode){state.mode=mode;localStorage.setItem("cule-mode",mode);updateModeUI();if(state.user){const {error}=await supabase.from("cule_user_preferences").upsert({owner_id:state.user.id,privacy_mode:mode,updated_at:new Date().toISOString()},{onConflict:"owner_id"});if(error)toast("Could not save privacy preference: "+error.message);}toast(mode==="learn"?"Learn Mode enabled.":"Private Mode enabled.");}
 function openPanel(){ $("settingsPanel").classList.remove("hidden");$("panelShade").classList.remove("hidden");}
 function closePanel(){ $("settingsPanel").classList.add("hidden");$("panelShade").classList.add("hidden");}
 $("openSettings").addEventListener("click",openPanel);
