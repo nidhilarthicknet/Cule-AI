@@ -10,7 +10,7 @@ Cule AI is the Metxon assistant web client. This repository contains the first b
 - Cule conversation history stored in `mettin_ai_conversations` and `mettin_ai_messages`, scoped with `assistant_key = 'cule-ai'` and protected by existing row-level security.
 - Seven-day expiry for Cule conversations. The client removes expired Cule conversations when the user signs in.
 - Learn Mode / Private Mode choice, saved in `cule_user_preferences` so the preference follows the signed-in account. Private Mode sends `training_consent: false`.
-- Cule 1.1 and experimental Cule Gen Alpha model selection.
+- Cule 1.1 teacher and Cule Gen Alpha web-research model selection. Gen Alpha always performs live web search and can also retrieve approved Metxon knowledge resources.
 - Think and Web Search request flags.
 - Optional user-controlled Metxon context retrieval from RLS-protected holdings, stock observations, transactions, MetCart orders and Mettin projects.
 - Cule loading animation.
@@ -65,7 +65,7 @@ A FastAPI inference service is included in `server/`. It validates the signed-in
 - `server/Modelfile.teacher` defines the Cule 1.1 teacher persona on top of Qwen3 4B.
 - `server/DEPLOYMENT.md` explains how to deploy the API on a Metxon-controlled server.
 - `supabase/migrations/20261206_cule_training_queue_and_retention.sql` creates the consented training review queue and schedules seven-day chat deletion. This migration has been applied to the connected Metxon Supabase project.
-- Learn Mode teacher exchanges are added to a pending-review queue. They are not trained immediately; a Metxon reviewer must approve examples before future training.
+- Learn Mode exchanges from either model are added to a pending-review queue only after saved Learn Mode consent is verified. Gen Alpha web snippets are also saved as pending knowledge resources for human review. They are not trained immediately; a Metxon reviewer must approve resources and teacher-target examples before a future training batch.
 - Private Mode messages are not added to the training queue.
 
 **Live inference is not deployed yet.** The GitHub Pages app cannot run Ollama, and this repository does not contain the 2.33 GB Kaggle model files or the Gen Alpha adapter. Provision the private model host, install the teacher model, complete and export the Gen Alpha training adapter, then set `CULE_API_URL` in `config.js` to the HTTPS API URL. Do not advertise the AI as live until this is done.
@@ -77,3 +77,13 @@ Serve this folder from a local static HTTP server (not by opening `index.html` a
 ```bash
 python -m http.server 8080
 ```
+
+
+## Gen Alpha web research and resource learning
+
+- Selecting **Cule Gen Alpha** forces live web search even if the Web Search button is off. It also retrieves relevant resources previously approved in `cule_knowledge_resources`.
+- Kaggle installs a separate Ollama model name, `cule-gen-alpha:latest`, from the same Qwen3 4B base. This is an **untrained research-mode model**, not a fine-tuned Gen Alpha checkpoint. Its answers are experimental and should be checked.
+- In Learn Mode only, and only when the server confirms the account's saved Learn Mode preference, the question, Gen Alpha draft answer, sources and relevant approved resource context enter the review queue. New web snippets enter the pending resource library. Private Mode never queues chats or resources.
+- Admin review endpoints: `GET /admin/training-queue`, `PATCH /admin/training-queue/{id}`, `GET /admin/knowledge-resources`, `PATCH /admin/knowledge-resources/{id}`, and `GET /admin/training-export`. All require the server-side `CULE_ADMIN_TOKEN`.
+- The training export contains only approved teacher-answer examples and approved resource text. Gen Alpha's own draft answers are deliberately excluded as training targets to prevent it learning to imitate its unverified mistakes.
+- Actual fine-tuning and evaluation are a later batch operation; no online weight updates happen during chats. Gen Alpha must pass evaluation before being promoted.
