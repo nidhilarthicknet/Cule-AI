@@ -5,7 +5,7 @@ const supabase = createClient(cfg.SUPABASE_URL || "", cfg.SUPABASE_PUBLISHABLE_K
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
 });
 const $ = (id) => document.getElementById(id);
-const state = { user:null, profile:null, conversation:null, model:"cule-1.1", mode:"", think:false, web:false, connected:localStorage.getItem("cule-connected")==="true", busy:false, conversations:[] };
+const state = { user:null, profile:null, conversation:null, model:"cule-1.1", mode:"", think:false, web:false, connected:localStorage.getItem("cule-connected")==="true", apiUrl:localStorage.getItem("cule-api-url") || cfg.CULE_API_URL || "", busy:false, conversations:[] };
 const CULE_KEY = "cule-ai";
 const sevenDaysAgo = () => new Date(Date.now()-7*24*60*60*1000).toISOString();
 
@@ -142,12 +142,13 @@ async function sendMessage(text){
   await saveMessage("user",prompt);
   state.busy=true; $("sendButton").disabled=true; $("thinking").classList.remove("hidden"); $("thinkingModel").textContent=state.model==="cule-gen-alpha"?"Cule Gen Alpha":"Cule 1.1";
   try{
-    if(!cfg.CULE_API_URL){
-      throw new Error("Cule's inference service has not been deployed yet. The web app and Metxon sign-in are connected, but the model server URL still needs to be configured.");
+    if(!state.apiUrl){
+      throw new Error("Cule's AI server is not configured. Open Settings → AI server and paste the HTTPS URL printed by the running Kaggle notebook.");
     }
     const context=await getMetxonContext(prompt);
     const {data:{session}}=await supabase.auth.getSession();
-    const response=await fetch(cfg.CULE_API_URL.replace(/\/$/,"")+"/chat",{
+    if(!session?.access_token) throw new Error("Your Metxon sign-in has expired. Please sign in again.");
+    const response=await fetch(state.apiUrl.replace(/\/$/,"")+"/chat",{
       method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+session.access_token},
       body:JSON.stringify({message:prompt,model:state.model,mode:state.mode,think:state.think,web_search:state.web,student_observer:state.mode==="learn"&&state.model==="cule-1.1",training_consent:state.mode==="learn",...context})
     });
@@ -191,11 +192,37 @@ $("webToggle").addEventListener("click",()=>{state.web=!state.web;$("webToggle")
 $("noticePrivate").addEventListener("click",()=>setMode("private"));
 document.querySelectorAll('input[name="privacyMode"]').forEach(r=>r.addEventListener("change",()=>setMode(r.value)));
 async function setMode(mode){state.mode=mode;localStorage.setItem("cule-mode",mode);updateModeUI();if(state.user){const {error}=await supabase.from("cule_user_preferences").upsert({owner_id:state.user.id,privacy_mode:mode,updated_at:new Date().toISOString()},{onConflict:"owner_id"});if(error)toast("Could not save privacy preference: "+error.message);}toast(mode==="learn"?"Learn Mode enabled.":"Private Mode enabled.");}
-function openPanel(){ $("settingsPanel").classList.remove("hidden");$("panelShade").classList.remove("hidden");}
+function openPanel(){ $("settingsPanel").classList.remove("hidden");$("panelShade").classList.remove("hidden");loadApiSettings();}
 function closePanel(){ $("settingsPanel").classList.add("hidden");$("panelShade").classList.add("hidden");}
 $("openSettings").addEventListener("click",openPanel);
 document.querySelectorAll('[data-panel]').forEach(b=>b.addEventListener("click",openPanel));
 document.querySelectorAll(".close-panel").forEach(b=>b.addEventListener("click",closePanel)); $("panelShade").addEventListener("click",closePanel);
+function setApiStatus(message,ok=false){const el=$("apiStatus");el.textContent=message;el.classList.toggle("connected",ok);}
+function loadApiSettings(){ $("culeApiUrl").value=state.apiUrl; setApiStatus(state.apiUrl?"API URL saved — test the connection":"AI server not configured"); }
+$("saveApiUrl").addEventListener("click",()=>{
+  const value=$("culeApiUrl").value.trim().replace(/\/$/,"");
+  if(!value){state.apiUrl="";localStorage.removeItem("cule-api-url");setApiStatus("AI server not configured");toast("Enter the HTTPS API URL from Kaggle.");return;}
+  try{const url=new URL(value);if(url.protocol!=="https:" && url.hostname!=="localhost" && url.hostname!=="127.0.0.1")throw new Error("Use an HTTPS URL.");}
+  catch(e){setApiStatus(e.message||"Enter a valid URL.");return;}
+  state.apiUrl=value;localStorage.setItem("cule-api-url",value);setApiStatus("API URL saved — testing recommended");toast("Cule API URL saved on this device.");
+});
+$("testApiUrl").addEventListener("click",async()=>{
+  const value=$("culeApiUrl").value.trim().replace(/\/$/,"") || state.apiUrl;
+  if(!value){setApiStatus("Enter the HTTPS API URL first.");return;}
+  try{
+    const url=new URL(value);
+    if(url.protocol!=="https:" && url.hostname!=="localhost" && url.hostname!=="127.0.0.1")throw new Error("Use an HTTPS URL.");
+    setApiStatus("Testing Cule API…");
+    const response=await fetch(value+"/health",{method:"GET"});
+    if(!response.ok)throw new Error("API returned HTTP "+response.status);
+    const health=await response.json();
+    const models=Array.isArray(health.installed_models)?health.installed_models:[];
+    const teacher=health.teacher_configured || models.some(x=>String(x).startsWith("cule:1.1"));
+    if(health.ollama!=="ok" || !teacher)throw new Error("API reached, but Cule 1.1 is not ready. Check the Kaggle notebook session.");
+    state.apiUrl=value;localStorage.setItem("cule-api-url",value);
+    setApiStatus("Connected · Cule 1.1 ready"+(health.gen_alpha_configured?" · Gen Alpha ready":" · Gen Alpha not installed"),true);
+  }catch(e){setApiStatus(e.message||"Could not reach the Cule API.");}
+});
 $("connectMetxon").addEventListener("change",e=>{state.connected=e.target.checked;localStorage.setItem("cule-connected",String(state.connected));updateConnectionUI();toast(state.connected?"Metxon connections enabled for relevant requests.":"Metxon connections disabled.");});
 $("collapseSidebar").addEventListener("click",()=>{if(innerWidth<=760){$("sidebar").classList.toggle("mobile-open");}else $("sidebar").classList.toggle("collapsed");});
 $("mobileMenu").addEventListener("click",()=>$("sidebar").classList.toggle("mobile-open"));
