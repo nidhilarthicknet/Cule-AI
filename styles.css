@@ -3,3 +3,5 @@
 .tool-left{flex:1}.model-picker-wrap{order:3;margin-left:auto}.tool-left>#thinkToggle{order:1}.tool-left>#webToggle{order:2}
 
 .message-sources{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.message-sources a{font-size:10px;color:var(--cyan);border:1px solid #00d2ff35;background:#0b1c2c;padding:5px 8px;border-radius:7px;text-decoration:none}.message-sources a:hover{border-color:var(--cyan)}
+
+.api-label{display:block;color:#9aaac0;font-size:10px;margin:12px 0 6px}.api-url-input{width:100%;box-sizing:border-box;border:1px solid #2a3c57;border-radius:9px;background:#08111f;color:#e5f2ff;padding:10px;font-size:11px;outline:none}.api-url-input:focus{border-color:#00d2ff}.api-actions{display:flex;gap:8px;margin:9px 0}.api-actions button{font-size:10px;padding:8px 11px;border-radius:8px}.api-actions .primary{background:#00d2ff;color:#03121a;border:0}.api-actions .secondary{background:#17263a;color:#d9e8f7;border:1px solid #30445f}
