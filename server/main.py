@@ -13,7 +13,7 @@ SUPABASE_ANON_KEY = os.getenv("SUPABASE_ANON_KEY", "")
 SUPABASE_SERVICE_ROLE_KEY = os.getenv("SUPABASE_SERVICE_ROLE_KEY", "")
 OLLAMA_URL = os.getenv("OLLAMA_URL", "http://127.0.0.1:11434").rstrip("/")
 TEACHER_MODEL = os.getenv("CULE_TEACHER_MODEL", "cule:1.1")
-GEN_ALPHA_MODEL = os.getenv("CULE_GEN_ALPHA_MODEL", "cule-gen-alpha")
+GEN_ALPHA_MODEL = os.getenv("CULE_GEN_ALPHA_MODEL", "cule-gen-alpha:latest")
 ENABLE_WEB_SEARCH = os.getenv("ENABLE_WEB_SEARCH", "true").lower() == "true"
 origins = [x.strip() for x in os.getenv("CORS_ORIGINS", "https://nidhilarthicknet.github.io,http://localhost:8080").split(",") if x.strip()]
 
