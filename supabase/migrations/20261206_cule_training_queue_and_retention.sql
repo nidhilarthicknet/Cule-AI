@@ -75,3 +75,5 @@ drop policy if exists "Users can update their own Cule preferences" on public.cu
 create policy "Users can update their own Cule preferences"
   on public.cule_user_preferences for update to authenticated
   using (auth.uid() = owner_id) with check (auth.uid() = owner_id);
+
+grant all on public.cule_user_preferences to service_role;
