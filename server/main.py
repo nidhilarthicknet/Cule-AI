@@ -178,6 +178,10 @@ async def chat(req: ChatRequest, authorization: str | None = Header(default=None
     queued = False
     if req.mode == "learn" and req.training_consent and req.model == "cule-1.1" and admin_client:
         try:
+            preference = admin_client.table("cule_user_preferences").select("privacy_mode").eq("owner_id", user["id"]).limit(1).execute()
+            has_saved_consent = bool(preference.data and preference.data[0].get("privacy_mode") == "learn")
+            if not has_saved_consent:
+                raise ValueError("No saved Learn Mode consent for this account")
             admin_client.table("cule_training_queue").insert({
                 "owner_id": user["id"],
                 "question": req.message,
