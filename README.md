@@ -87,3 +87,8 @@ python -m http.server 8080
 - Admin review endpoints: `GET /admin/training-queue`, `PATCH /admin/training-queue/{id}`, `GET /admin/knowledge-resources`, `PATCH /admin/knowledge-resources/{id}`, and `GET /admin/training-export`. All require the server-side `CULE_ADMIN_TOKEN`.
 - The training export contains only approved teacher-answer examples and approved resource text. Gen Alpha's own draft answers are deliberately excluded as training targets to prevent it learning to imitate its unverified mistakes.
 - Actual fine-tuning and evaluation are a later batch operation; no online weight updates happen during chats. Gen Alpha must pass evaluation before being promoted.
+
+
+## Review and curate Gen Alpha learning data
+
+Open `https://nidhilarthicknet.github.io/Cule-AI/admin.html` while the Kaggle server is running. Paste the temporary HTTPS API URL and the `CULE_ADMIN_TOKEN` printed by the first Kaggle setup cell. Review and approve/reject pending web resources and conversation examples, then export the approved training bundle. The admin token is temporary for that Kaggle session; do not publish or share it.
